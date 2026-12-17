@@ -61,6 +61,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .orders{display:grid;gap:10px}
 .order{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:16px;align-items:center;padding:14px 16px;border:2px solid var(--line);border-left:8px solid var(--c);border-radius:12px;background:var(--bg);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
 .order:hover{border-color:var(--c)}
+.order .left,.order .id,.order .what,.order .right>span{display:block}
 .order .id{font-weight:800}
 .order .who{font-weight:600}
 .order .what{color:var(--muted);font-size:14px}
@@ -101,6 +102,9 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .addnote{display:flex;gap:8px;margin:10px 0}
 .addnote input{flex:1}
+.addnote{flex-wrap:wrap;align-items:end}
+.inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600;flex:1}
+.inline input{width:auto;flex:1}
 .log{list-style:none;padding:0;margin:0;border-left:4px solid var(--line)}
 .log li{padding:6px 0 6px 14px;position:relative}
 .log li::before{content:"";position:absolute;left:-9px;top:13px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:4px solid var(--ink)}

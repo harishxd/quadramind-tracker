@@ -35,6 +35,9 @@ function sampleOrders() {
   const o = (id, client, product, cap, mat, startOff, dueOff, stage, hold, notes) => ({
     id, client, product, capacity: cap, material: mat,
     start: daysFromToday(startOff), due: daysFromToday(dueOff), stage, hold,
+    // done[i] = the day stage i was finished (spread evenly from start to today)
+    done: Object.fromEntries(Array.from({ length: stage }, (_, i) =>
+      [i, daysFromToday(Math.round(startOff - startOff * (i + 1) / (stage + 1)))])),
     log: notes.map(([off, text]) => ({ date: daysFromToday(off), text }))
   });
   return [
@@ -58,11 +61,15 @@ function sampleOrders() {
 // ---------- 4. Load and save ----------
 let orders = [];
 function load() {
-  try { orders = JSON.parse(localStorage.getItem(KEY)) || sampleOrders(); }
-  catch (e) { orders = sampleOrders(); }
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    orders = Array.isArray(saved) ? saved : sampleOrders();
+  } catch (err) { orders = sampleOrders(); }
+  // older saved data has no stage dates yet
+  orders.forEach(o => { if (!o.done) o.done = {}; if (!o.log) o.log = []; });
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(orders)); } catch (e) { /* storage blocked: keep working in memory */ }
+  try { localStorage.setItem(KEY, JSON.stringify(orders)); } catch (err) { /* storage blocked: keep working in memory */ }
 }
 
 // ---------- 5. Work out an order's status ----------
@@ -80,6 +87,11 @@ function statusOf(order) {
   return expected - actual > 0.2 ? 'delayed' : 'ontrack';
 }
 const progress = order => Math.round(Math.min(order.stage, STAGES.length) / STAGES.length * 100);
+// How many days the order has been in its current stage
+function daysInStage(order) {
+  const since = order.stage > 0 && order.done[order.stage - 1] ? order.done[order.stage - 1] : order.start;
+  return Math.max(0, daysBetween(since, iso(today())));
+}
 const find = id => orders.find(o => o.id.toLowerCase() === String(id).trim().toLowerCase());
 
 // ---------- 6. Drawing pieces ----------
@@ -90,13 +102,14 @@ function miniLine(order) {
     if (i > 0) html += `<i class="${i <= order.stage ? 'done' : ''}"></i>`;
     html += `<b class="${cls}" title="${STAGES[i]}"></b>`;
   });
-  return `<div class="mini">${html}</div>`;
+  return `<span class="mini">${html}</span>`;
 }
 
 function stageList(order) {
   return `<ol class="stages">${STAGES.map((name, i) => {
     const cls = i < order.stage ? 'done' : i === order.stage ? 'now' : '';
-    const tag = i < order.stage ? 'Done' : i === order.stage ? 'In progress' : '';
+    const tag = i < order.stage ? (order.done[i] ? 'Done ' + nice(order.done[i]) : 'Done')
+      : i === order.stage ? `In progress, ${daysInStage(order)} day${daysInStage(order) === 1 ? '' : 's'}` : '';
     return `<li class="${cls}">${name}<span>${tag}</span></li>`;
   }).join('')}</ol>`;
 }
@@ -148,17 +161,17 @@ function renderFactory() {
   const list = orders
     .filter(o => filter === 'all' || statusOf(o) === filter)
     .filter(o => stageFilter === null || o.stage === stageFilter)
-    .filter(o => !q || o.id.toLowerCase().includes(q) || o.client.toLowerCase().includes(q))
+    .filter(o => !q || [o.id, o.client, o.product].some(t => t.toLowerCase().includes(q)))
     .sort((a, b) => a.due.localeCompare(b.due));
 
   document.getElementById('orders').innerHTML = list.length ? list.map(o => {
     const st = statusOf(o);
     const stageName = o.stage >= STAGES.length ? 'Delivered to client' : STAGES[o.stage];
     return `<button class="order" data-id="${esc(o.id)}" style="--c:${STATUS[st].color}">
-      <div><div class="id">${esc(o.id)} · <span class="who">${esc(o.client)}</span></div>
-        <div class="what">${esc(o.product)}</div></div>
+      <span class="left"><span class="id">${esc(o.id)} · <span class="who">${esc(o.client)}</span></span>
+        <span class="what">${esc(o.product)}</span></span>
       ${miniLine(o)}
-      <div class="right">${pill(st)}<div>${esc(stageName)} · ${progress(o)}%</div><div>${dueText(o)}</div></div>
+      <span class="right">${pill(st)}<span>${esc(stageName)} · ${progress(o)}%</span><span>${dueText(o)}</span></span>
     </button>`;
   }).join('') : `<div class="empty-list">No orders match. Try another filter.</div>`;
 }
@@ -166,9 +179,11 @@ function renderFactory() {
 // ---------- 8. Detail pop-up for one order ----------
 const dialog = document.getElementById('detail');
 let openId = null;
+let holdOpen = false;   // is the 'reason for hold' box showing?
 
 function openDetail(id) {
   openId = id;
+  holdOpen = false;
   renderDetail();
   if (!dialog.open) { try { dialog.showModal(); } catch (e) { dialog.setAttribute('open', ''); } }
 }
@@ -181,7 +196,7 @@ function renderDetail() {
   dialog.style.setProperty('--c', STATUS[st].color);
   dialog.innerHTML = `
     <div class="d-head">
-      <div><h2>${esc(o.id)} · ${esc(o.client)}</h2><p class="sub">${esc(o.product)}</p></div>
+      <div><h2 id="dTitle">${esc(o.id)} · ${esc(o.client)}</h2><p class="sub">${esc(o.product)}</p></div>
       <button class="close" data-act="close" aria-label="Close">×</button>
     </div>
     <div class="d-body">
@@ -193,6 +208,7 @@ function renderDetail() {
         <div><span>Capacity</span><b>${Number(o.capacity).toLocaleString('en-IN')} L</b></div>
         <div><span>Material</span><b>${esc(o.material)}</b></div>
         <div><span>Started</span><b>${nice(o.start)}</b></div>
+        ${finished ? '' : `<div><span>In this stage</span><b>${daysInStage(o)} day${daysInStage(o) === 1 ? '' : 's'}</b></div>`}
       </div>
       ${stageList(o)}
       <div class="actions">
@@ -202,7 +218,15 @@ function renderDetail() {
         <button class="btn" data-act="copy">Copy client link</button>
         <button class="btn danger" data-act="delete">Delete</button>
       </div>
-      <p class="err" id="detailMsg"></p>
+      ${holdOpen ? `<form class="addnote" id="holdForm">
+        <input id="holdReason" placeholder="Why is it on hold? e.g. Waiting for steel sheets" aria-label="Reason for hold" required>
+        <button class="btn primary" type="submit">Put on hold</button>
+      </form>` : ''}
+      <p class="err" id="detailMsg" role="status"></p>
+      ${finished ? '' : `<form class="addnote" id="dueForm">
+        <label class="inline">Promised dispatch <input id="newDue" type="date" value="${esc(o.due)}"></label>
+        <button class="btn" type="submit">Change date</button>
+      </form>`}
       <h3>Updates</h3>
       <form class="addnote" id="noteForm">
         <input id="noteText" placeholder="Add an update, e.g. Shell welding 50% done" aria-label="New update">
@@ -214,6 +238,7 @@ function renderDetail() {
 
 function addLog(o, text) { o.log.push({ date: iso(today()), text }); }
 
+dialog.setAttribute('aria-labelledby', 'dTitle');
 dialog.addEventListener('click', e => {
   if (e.target === dialog) { dialog.close(); return; }       // click outside the box closes it
   const btn = e.target.closest('[data-act]');
@@ -222,20 +247,19 @@ dialog.addEventListener('click', e => {
   const act = btn.dataset.act;
   if (act === 'close') { dialog.close(); return; }
   if (act === 'next' && o.stage < STAGES.length) {
+    if (o.hold) { o.hold = ''; addLog(o, 'Work resumed'); }   // moving forward means work restarted
+    o.done[o.stage] = iso(today());
     o.stage++;
     addLog(o, o.stage >= STAGES.length ? 'Dispatched to client' : `Moved to ${STAGES[o.stage]}`);
   }
   if (act === 'back' && o.stage > 0) {
     o.stage--;
+    delete o.done[o.stage];
     addLog(o, `Moved back to ${STAGES[o.stage]}`);
   }
   if (act === 'hold') {
     if (o.hold) { o.hold = ''; addLog(o, 'Work resumed'); }
-    else {
-      const reason = document.getElementById('noteText').value.trim();
-      if (!reason) { document.getElementById('detailMsg').textContent = 'Type the reason in the update box first, then press Put on hold.'; return; }
-      o.hold = reason; addLog(o, `Put on hold: ${reason}`);
-    }
+    else { holdOpen = !holdOpen; renderDetail(); document.getElementById('holdReason')?.focus(); return; }
   }
   if (act === 'copy') {
     const link = location.href.split('#')[0] + '#track-' + o.id;
@@ -251,11 +275,28 @@ dialog.addEventListener('click', e => {
 });
 
 dialog.addEventListener('submit', e => {
-  if (e.target.id !== 'noteForm') return;
   e.preventDefault();
-  const text = document.getElementById('noteText').value.trim();
-  if (!text) return;
-  addLog(find(openId), text);
+  const o = find(openId);
+  const id = e.target.id;
+  if (id === 'noteForm') {
+    const text = document.getElementById('noteText').value.trim();
+    if (!text) return;
+    addLog(o, text);
+  }
+  if (id === 'holdForm') {
+    const reason = document.getElementById('holdReason').value.trim();
+    if (!reason) return;
+    o.hold = reason; holdOpen = false;
+    addLog(o, `Put on hold: ${reason}`);
+  }
+  if (id === 'dueForm') {
+    const nd = document.getElementById('newDue').value;
+    const msg = document.getElementById('detailMsg');
+    if (!nd || nd === o.due) return;
+    if (nd <= o.start) { msg.textContent = 'The dispatch date must be after the start date.'; return; }
+    addLog(o, `Promised dispatch moved from ${nice(o.due)} to ${nice(nd)}`);
+    o.due = nd;
+  }
   save(); renderDetail(); renderAll();
 });
 
@@ -300,7 +341,7 @@ document.getElementById('newForm').addEventListener('submit', e => {
   const nextNum = Math.max(1040, ...orders.map(o => parseInt(o.id.split('-')[1], 10) || 0)) + 1;
   const order = {
     id: 'FT-' + nextNum, client: v('fClient'), product: v('fProduct'), capacity: Number(v('fCap')),
-    material: v('fMat'), start: v('fStart'), due: v('fDue'), stage: 0, hold: '',
+    material: v('fMat'), start: v('fStart'), due: v('fDue'), stage: 0, hold: '', done: {},
     log: [{ date: iso(today()), text: 'Order confirmed' }]
   };
   if (v('fNote')) order.log.push({ date: iso(today()), text: v('fNote') });
@@ -348,7 +389,14 @@ document.getElementById('orders').addEventListener('click', e => {
   if (row) openDetail(row.dataset.id);
 });
 document.getElementById('search').addEventListener('input', renderFactory);
-document.getElementById('resetBtn').addEventListener('click', () => {
+document.getElementById('resetBtn').addEventListener('click', e => {
+  const b = e.target;
+  if (!b.dataset.sure) {   // first tap only asks, so nobody wipes their orders by mistake
+    b.dataset.sure = '1'; b.textContent = 'Tap again to delete your orders and reload the demo';
+    setTimeout(() => { delete b.dataset.sure; b.textContent = 'Reset demo data'; }, 4000);
+    return;
+  }
+  delete b.dataset.sure; b.textContent = 'Reset demo data';
   orders = sampleOrders(); save(); renderAll();
 });
 
