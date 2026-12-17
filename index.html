@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quadramind Tank Tracker</title>
+  <meta name="claude:search" content="A live project tracker for a factory that builds custom fermenter tanks. Staff see every tank order move through design, cutting, welding, polishing, testing and dispatch on a metro-style line, spot delayed orders and post updates. Clients enter their order ID to see where their tank is. Like a production dashboard or order-status page.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== Top bar: logo + navigation ===== -->
+  <header class="top">
+    <a class="brand" href="#factory">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+        <rect x="9" y="3" width="14" height="20" rx="7" fill="currentColor"/>
+        <path d="M9 18 L16 28 L23 18 Z" fill="currentColor"/>
+        <circle cx="16" cy="11" r="3" fill="var(--bg)"/>
+      </svg>
+      <span>Tank Tracker <small>by Quadramind</small></span>
+    </a>
+    <nav>
+      <a href="#factory" data-view="factory">Factory</a>
+      <a href="#client" data-view="client">Client view</a>
+      <a href="#new" data-view="new">New order</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===== VIEW 1: Factory dashboard ===== -->
+    <section id="view-factory" class="view">
+      <div class="head">
+        <h1>Factory floor today</h1>
+        <p class="sub">Every custom fermenter order, stage by stage. Tap an order to update it.</p>
+      </div>
+
+      <!-- Big metro line: how many tanks are at each stage -->
+      <div class="metro-big" id="metroBig"></div>
+
+      <!-- Key numbers -->
+      <div class="kpis" id="kpis"></div>
+
+      <!-- Search + filter -->
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search order ID or client" aria-label="Search orders">
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <!-- Order list -->
+      <div class="orders" id="orders"></div>
+      <p class="note">Sample orders for a demo. Changes are saved in this browser only.</p>
+    </section>
+
+    <!-- ===== VIEW 2: Client tracking page ===== -->
+    <section id="view-client" class="view" hidden>
+      <div class="head">
+        <h1>Track your tank</h1>
+        <p class="sub">Enter the order ID from your quotation, for example FT-1042.</p>
+      </div>
+      <form id="trackForm" class="track-form">
+        <input id="trackId" type="text" placeholder="FT-1042" aria-label="Order ID" autocomplete="off">
+        <button type="submit" class="btn primary">Track</button>
+      </form>
+      <div id="trackResult"></div>
+    </section>
+
+    <!-- ===== VIEW 3: Add a new order ===== -->
+    <section id="view-new" class="view" hidden>
+      <div class="head">
+        <h1>New tank order</h1>
+        <p class="sub">The order starts at the first stage, Design approval.</p>
+      </div>
+      <form id="newForm" class="form">
+        <label>Client name <input id="fClient" required placeholder="Nandi Craft Brewing"></label>
+        <label>Tank description <input id="fProduct" required placeholder="2,000 L conical beer fermenter"></label>
+        <div class="row2">
+          <label>Capacity (litres) <input id="fCap" type="number" min="1" required placeholder="2000"></label>
+          <label>Material
+            <select id="fMat">
+              <option>SS 304</option>
+              <option>SS 316L</option>
+              <option>SS 316L, electropolished</option>
+            </select>
+          </label>
+        </div>
+        <div class="row2">
+          <label>Start date <input id="fStart" type="date" required></label>
+          <label>Promised dispatch date <input id="fDue" type="date" required></label>
+        </div>
+        <label>First note (optional) <textarea id="fNote" rows="3" placeholder="Drawing sent to client for approval"></textarea></label>
+        <p class="err" id="formErr"></p>
+        <button type="submit" class="btn primary">Create order</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ===== Pop-up with one order's details ===== -->
+  <dialog id="detail"></dialog>
+
+  <footer>
+    <p><b>Quadramind, Team 11</b> · Harish H, Khyati Ratan, Ruchitha H N, Sahana J R</p>
+    <p>Live project tracking for fermenter tank factories. <button id="resetBtn" class="link">Reset demo data</button></p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
