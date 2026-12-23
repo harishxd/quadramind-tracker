@@ -51,7 +51,7 @@
 
   <!-- ===== Top bar: logo + navigation ===== -->
   <header class="top">
-    <a class="brand" href="#factory">
+    <a class="brand" href="#welcome">
       <img src="icon.svg" width="40" height="40" alt="">
       <span>Tank Tracker <small>by Quadramind</small></span>
     </a>
@@ -63,8 +63,59 @@
   </header>
 
   <main>
+    <!-- ===== Welcome page: what this site is, and where to go ===== -->
+    <section id="view-welcome" class="view" hidden>
+      <div class="hero">
+        <div class="hero-text">
+          <h1>See where every tank is, from drawing to delivery</h1>
+          <p class="lead">Tank Tracker follows each fermenter tank while the factory builds it. The factory updates the progress, and the client can check it any time.</p>
+          <p class="ask">Who are you?</p>
+          <div class="doors">
+            <a class="door main" href="#factory">
+              <svg class="ic" aria-hidden="true"><use href="#i-factory"/></svg>
+              <span><b>I work at the factory</b>See all orders and update them</span>
+              <svg class="ic go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+            <a class="door" href="#client">
+              <svg class="ic" aria-hidden="true"><use href="#i-package-search"/></svg>
+              <span><b>I ordered a tank</b>Check progress with your order ID</span>
+              <svg class="ic go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="hero-art">
+          <svg viewBox="60 14 240 400" role="img" aria-label="Drawing of a steel fermenter tank, partly filled">
+            <defs>
+              <linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#c3cfc8"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#aebdb4"/></linearGradient>
+              <linearGradient id="brew" x1="0" x2="1"><stop offset="0" stop-color="#6c9c84"/><stop offset=".35" stop-color="#a5d0b9"/><stop offset="1" stop-color="#5a8a72"/></linearGradient>
+              <clipPath id="glass"><path d="M106 122h148v124l-60 84h-28l-60-84Z"/></clipPath>
+            </defs>
+            <g stroke="#a9bab0" stroke-width="9" stroke-linecap="round"><path d="M96 240 86 402M264 240l10 162"/><path d="M76 404h22M262 404h22"/></g>
+            <rect x="164" y="26" width="32" height="40" rx="5" fill="#a9bab0"/><rect x="152" y="20" width="56" height="13" rx="6" fill="#dbe5df"/>
+            <rect x="168" y="340" width="24" height="26" fill="#a9bab0"/><rect x="156" y="362" width="48" height="12" rx="6" fill="#dbe5df"/>
+            <path d="M88 112q0-54 92-54t92 54v140l-70 94h-44l-70-94Z" fill="url(#steel)"/>
+            <g clip-path="url(#glass)">
+              <rect x="100" y="110" width="160" height="230" fill="#2b4d3d"/>
+              <path class="wave" d="M20 186q20-13 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0V340H20Z" fill="url(#brew)"/>
+              <g fill="#fff" fill-opacity=".65"><circle class="bub" cx="150" cy="290" r="5"/><circle class="bub b2" cx="186" cy="300" r="7"/><circle class="bub b3" cx="214" cy="270" r="4"/></g>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <h2 class="steps-title">Every tank goes through 6 stages</h2>
+      <ol class="steps">
+        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-pencil-ruler"/></svg></span><b>Design approval</b><span>The client agrees to the drawing</span></li>
+        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-cylinder"/></svg></span><b>Cutting &amp; rolling</b><span>Steel sheets are cut and rolled into shape</span></li>
+        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg></span><b>Welding</b><span>The parts are joined into one tank</span></li>
+        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><b>Polishing</b><span>The steel is made smooth and easy to clean</span></li>
+        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg></span><b>Pressure testing</b><span>The tank is checked for leaks</span></li>
+        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg></span><b>Dispatch</b><span>The finished tank goes to the client</span></li>
+      </ol>
+    </section>
+
     <!-- ===== VIEW 1: Factory dashboard ===== -->
-    <section id="view-factory" class="view">
+    <section id="view-factory" class="view" hidden>
       <div class="head">
         <h1>Factory floor today</h1>
         <p class="sub">Every custom fermenter order, stage by stage. Tap an order to update it.</p>

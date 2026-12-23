@@ -4,6 +4,7 @@ Live project tracking for fermenter tank factories.
 Team 11 (Quadramind): Harish H, Khyati Ratan, Ruchitha H N, Sahana J R.
 
 ## What it does
+- **Welcome page (#welcome):** opens first. Says what the site is, explains the 6 stages, and asks if you are the factory or a client.
 - **Factory view (#factory):** every tank order through 6 stages:
   Design approval, Cutting & rolling, Welding, Polishing, Pressure testing, Dispatch.
   Shows how many tanks are at each stage, on-track / delayed / late counts, and search + filters.
@@ -17,7 +18,7 @@ If the promised date has passed and it isn't dispatched, it's "Late".
 Data is sample data, saved in the browser with localStorage (each browser has its own copy).
 
 ## Files
-- `index.html`  the page structure (3 views + pop-up)
+- `index.html`  the page structure (welcome page, 3 views + pop-up)
 - `style.css`   all the colours and layout
 - `script.js`   sample data, status logic, drawing, buttons
 - `icon.svg`    the logo, also used as the browser tab icon

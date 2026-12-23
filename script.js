@@ -368,9 +368,11 @@ function setDefaultDates() {
 
 // ---------- 11. Page switching (uses the # part of the address) ----------
 function route() {
-  const h = location.hash.slice(1) || 'factory';
-  const view = h.startsWith('track-') ? 'client' : (['factory', 'client', 'new'].includes(h) ? h : 'factory');
+  const h = location.hash.slice(1) || 'welcome';
+  const view = h.startsWith('track-') ? 'client' : (['welcome', 'factory', 'client', 'new'].includes(h) ? h : 'welcome');
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'view-' + view);
+  document.body.classList.toggle('welcome', view === 'welcome');   // the welcome page has its own two buttons
+  window.scrollTo(0, 0);
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.view === view));
   if (h.startsWith('track-')) {
     const id = h.slice(6);
