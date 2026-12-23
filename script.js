@@ -100,11 +100,37 @@ function daysInStage(order) {
 const find = id => orders.find(o => o.id.toLowerCase() === String(id).trim().toLowerCase());
 
 // ---------- 6. Drawing pieces ----------
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;   // the person asked for less motion
+
+// Play the "arrive one by one" animation on everything inside el
+function playIn(el, cls = 'enter') {
+  el.classList.remove(cls);
+  void el.offsetWidth;            // makes the browser start the animation again
+  el.classList.add(cls);
+  clearTimeout(el['t_' + cls]);
+  el['t_' + cls] = setTimeout(() => el.classList.remove(cls), 1800);
+}
+
+// Count numbers up from 0 when the dashboard opens
+function countUp() {
+  if (calm) return;
+  document.querySelectorAll('.kpi b, .stop .count').forEach(el => {
+    const end = Number(el.textContent), t0 = performance.now();
+    if (!end) return;
+    const tick = t => {
+      const p = Math.min(1, Math.max(0, (t - t0) / 800));
+      el.textContent = Math.round(end * (1 - (1 - p) ** 3));
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    tick(t0);
+  });
+}
+
 function miniLine(order) {
   let html = '';
   STAGES.forEach((_, i) => {
     const cls = i < order.stage ? 'done' : i === order.stage ? 'now' : '';
-    if (i > 0) html += `<i class="${i <= order.stage ? 'done' : ''}"></i>`;
+    if (i > 0) html += `<i class="${i <= order.stage ? 'done' : ''}" style="--n:${i}"></i>`;
     html += `<b class="${cls}" title="${STAGES[i]}"></b>`;
   });
   return `<span class="mini">${html}</span>`;
@@ -169,10 +195,10 @@ function renderFactory() {
     .filter(o => !q || [o.id, o.client, o.product].some(t => t.toLowerCase().includes(q)))
     .sort((a, b) => a.due.localeCompare(b.due));
 
-  document.getElementById('orders').innerHTML = list.length ? list.map(o => {
+  document.getElementById('orders').innerHTML = list.length ? list.map((o, i) => {
     const st = statusOf(o);
     const stageName = o.stage >= STAGES.length ? 'Delivered to client' : STAGES[o.stage];
-    return `<button class="order" data-id="${esc(o.id)}" style="--c:${STATUS[st].color}">
+    return `<button class="order" data-id="${esc(o.id)}" style="--c:${STATUS[st].color};--i:${Math.min(i, 10) + 2}">
       <span class="tile">${stageIcon(o)}</span>
       <span class="left"><span class="id">${esc(o.id)} · <span class="who">${esc(o.client)}</span></span>
         <span class="what">${esc(o.product)}</span></span>
@@ -279,6 +305,7 @@ dialog.addEventListener('click', e => {
     btn.dataset.sure = '1'; btn.textContent = 'Tap again to delete'; return;
   }
   save(); renderDetail(); renderAll();
+  if (act === 'next' || act === 'back') playIn(dialog, 'moved');
 });
 
 dialog.addEventListener('submit', e => {
@@ -336,6 +363,7 @@ document.getElementById('trackForm').addEventListener('submit', e => {
   e.preventDefault();
   const id = document.getElementById('trackId').value.trim();
   renderTrack(id);
+  playIn(document.getElementById('trackResult'));
   if (find(id)) history.replaceState(null, '', '#track-' + find(id).id);
 });
 
@@ -366,6 +394,41 @@ function setDefaultDates() {
   document.getElementById('fDue').value = daysFromToday(45);
 }
 
+// ---------- The tank on the welcome page builds itself, stage by stage ----------
+const art = document.getElementById('heroArt');
+const stepBtns = [...document.querySelectorAll('.steps button')];
+let artTimer = null;
+
+function showBuild(n) {
+  const goingBack = !art.classList.contains('at' + n) || art.classList.contains('at' + (n + 1));
+  if (goingBack) art.classList.add('reset');       // jump, then animate only the new part
+  STAGES.forEach((_, i) => {
+    art.classList.toggle('at' + i, i < n);
+    art.classList.toggle('now' + i, false);
+  });
+  void art.getBoundingClientRect();
+  art.classList.remove('reset');
+  void art.getBoundingClientRect();
+  art.classList.add('at' + n, 'now' + n);
+  document.getElementById('artName').textContent = STAGES[n];
+  art.querySelectorAll('.segs i').forEach((s, i) => s.classList.toggle('on', i <= n));
+  stepBtns.forEach((b, i) => b.parentElement.classList.toggle('now', i === n));
+}
+function playBuild() {
+  clearInterval(artTimer);
+  if (calm) { showBuild(STAGES.length - 1); return; }
+  let n = 0;
+  showBuild(0);
+  artTimer = setInterval(() => {
+    showBuild(++n);
+    if (n === STAGES.length - 1) clearInterval(artTimer);
+  }, 1300);
+}
+stepBtns.forEach(b => b.addEventListener('click', () => {   // tap a stage to see it on the tank
+  clearInterval(artTimer);
+  showBuild(Number(b.dataset.step));
+}));
+
 // ---------- 11. Page switching (uses the # part of the address) ----------
 function route() {
   const h = location.hash.slice(1) || 'welcome';
@@ -379,12 +442,22 @@ function route() {
     document.getElementById('trackId').value = id;
     renderTrack(id);
   }
+  playIn(document.getElementById('view-' + view));
+  if (view === 'factory') countUp();
+  if (view === 'welcome') playBuild(); else clearInterval(artTimer);
+}
+
+// Change page with a smooth glide where the browser can do it
+function smoothRoute() {
+  if (calm || !document.startViewTransition) { route(); return; }
+  const t = document.startViewTransition(route);
+  t.ready.catch(() => {});      // a quick second click skips the first glide, which is fine
 }
 
 // ---------- 12. Clicks on the dashboard ----------
 document.getElementById('chips').addEventListener('click', e => {
   const c = e.target.closest('[data-filter]');
-  if (c) { filter = c.dataset.filter; renderFactory(); }
+  if (c) { filter = c.dataset.filter; renderFactory(); playIn(document.getElementById('orders')); }
 });
 document.getElementById('metroBig').addEventListener('click', e => {
   const s = e.target.closest('[data-stage]');
@@ -392,6 +465,7 @@ document.getElementById('metroBig').addEventListener('click', e => {
   const i = Number(s.dataset.stage);
   stageFilter = stageFilter === i ? null : i;   // tap again to clear
   renderFactory();
+  playIn(document.getElementById('orders'));
 });
 document.getElementById('orders').addEventListener('click', e => {
   const row = e.target.closest('[data-id]');
@@ -418,8 +492,8 @@ function renderAll() {
 // ---------- 13. Start ----------
 load();
 setDefaultDates();
-window.addEventListener('hashchange', route);
-route();
+window.addEventListener('hashchange', smoothRoute);
 renderFactory();
+route();
 
 }

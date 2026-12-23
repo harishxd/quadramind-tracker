@@ -83,34 +83,68 @@
             </a>
           </div>
         </div>
-        <div class="hero-art">
-          <svg viewBox="60 14 240 400" role="img" aria-label="Drawing of a steel fermenter tank, partly filled">
+        <div class="hero-art at0 at1 at2 at3 at4 at5" id="heroArt">
+          <svg viewBox="50 6 260 408" role="img" aria-label="A steel fermenter tank being built, stage by stage">
             <defs>
-              <linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#c3cfc8"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#aebdb4"/></linearGradient>
-              <linearGradient id="brew" x1="0" x2="1"><stop offset="0" stop-color="#6c9c84"/><stop offset=".35" stop-color="#a5d0b9"/><stop offset="1" stop-color="#5a8a72"/></linearGradient>
-              <clipPath id="glass"><path d="M106 122h148v124l-60 84h-28l-60-84Z"/></clipPath>
+              <linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#b4c3bb"/><stop offset=".3" stop-color="#fff"/><stop offset=".62" stop-color="#dfe7e2"/><stop offset="1" stop-color="#9db0a5"/></linearGradient>
+              <linearGradient id="brew" x1="0" x2="1"><stop offset="0" stop-color="#6c9c84"/><stop offset=".35" stop-color="#b2dcc6"/><stop offset="1" stop-color="#5a8a72"/></linearGradient>
+              <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffe2a0"/><stop offset="1" stop-color="#ffb648" stop-opacity="0"/></radialGradient>
+              <clipPath id="glass"><path d="M106 132h148v114l-60 84h-28l-60-84Z"/></clipPath>
+              <clipPath id="body"><path d="M88 112q0-54 92-54t92 54v140l-70 94h-44l-70-94Z"/></clipPath>
             </defs>
-            <g stroke="#a9bab0" stroke-width="9" stroke-linecap="round"><path d="M96 240 86 402M264 240l10 162"/><path d="M76 404h22M262 404h22"/></g>
-            <rect x="164" y="26" width="32" height="40" rx="5" fill="#a9bab0"/><rect x="152" y="20" width="56" height="13" rx="6" fill="#dbe5df"/>
-            <rect x="168" y="340" width="24" height="26" fill="#a9bab0"/><rect x="156" y="362" width="48" height="12" rx="6" fill="#dbe5df"/>
-            <path d="M88 112q0-54 92-54t92 54v140l-70 94h-44l-70-94Z" fill="url(#steel)"/>
-            <g clip-path="url(#glass)">
+            <!-- stage 1: the drawing -->
+            <g class="p-plan" fill="none" stroke="#d3e5da" stroke-width="2">
+              <path pathLength="100" d="M88 112q0-54 92-54t92 54v140l-70 94h-44l-70-94Z"/>
+              <path pathLength="100" d="M88 112h184M88 252h184"/>
+              <path pathLength="100" d="M66 58v288M58 58h16M58 346h16M88 384h184M88 376v16M272 376v16"/>
+            </g>
+            <!-- stage 5: legs, pipes and gauge -->
+            <g class="p-fit">
+              <g stroke="#a9bab0" stroke-width="9" stroke-linecap="round"><path d="M96 240 86 402M264 240l10 162"/><path d="M76 404h22M262 404h22"/></g>
+              <rect x="164" y="26" width="32" height="40" rx="5" fill="#a9bab0"/><rect x="152" y="20" width="56" height="13" rx="6" fill="#dbe5df"/>
+              <rect x="168" y="340" width="24" height="26" fill="#a9bab0"/><rect x="156" y="362" width="48" height="12" rx="6" fill="#dbe5df"/>
+            </g>
+            <!-- stage 2: three steel parts. stage 3: they join. stage 4: they shine -->
+            <g class="p-steel" fill="url(#steel)">
+              <path class="p-dome" d="M88 112.5q0-54.500 92-54.500t92 54.500Z"/>
+              <path class="p-shell" d="M88 112h184v140.500H88Z"/>
+              <path class="p-cone" d="M88 252h184l-70 94h-44Z"/>
+            </g>
+            <g clip-path="url(#body)"><rect class="p-shine" x="-40" y="40" width="90" height="320" fill="url(#shine)"/></g>
+            <g class="p-weld">
+              <g class="torch"><circle cx="88" cy="112" r="26" fill="url(#glow)"/><g class="spark" fill="#ffdc8a"><circle cx="78" cy="96" r="2.500"/><circle cx="96" cy="90" r="2"/><circle cx="104" cy="126" r="2"/><circle cx="74" cy="128" r="1.800"/></g></g>
+              <g class="torch t2"><circle cx="88" cy="252" r="26" fill="url(#glow)"/><g class="spark" fill="#ffdc8a"><circle cx="78" cy="236" r="2"/><circle cx="98" cy="232" r="2.500"/><circle cx="106" cy="266" r="2"/><circle cx="72" cy="266" r="1.800"/></g></g>
+            </g>
+            <g class="p-gauge">
+              <circle cx="180" cy="94" r="17" fill="#234536"/><circle cx="180" cy="94" r="13" fill="#fff"/>
+              <path class="needle" d="M180 94v-9" stroke="#b2432c" stroke-width="2.500" stroke-linecap="round"/><circle cx="180" cy="94" r="2.200" fill="#234536"/>
+            </g>
+            <!-- stage 6: ready to use -->
+            <g class="p-glass" clip-path="url(#glass)">
               <rect x="100" y="110" width="160" height="230" fill="#2b4d3d"/>
-              <path class="wave" d="M20 186q20-13 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0V340H20Z" fill="url(#brew)"/>
-              <g fill="#fff" fill-opacity=".65"><circle class="bub" cx="150" cy="290" r="5"/><circle class="bub b2" cx="186" cy="300" r="7"/><circle class="bub b3" cx="214" cy="270" r="4"/></g>
+              <g class="p-fill">
+                <path class="wave back" d="M20 180q20-13 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0V345H20Z" fill="#7fb097" fill-opacity=".55"/>
+                <path class="wave" d="M20 188q20-13 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0V345H20Z" fill="url(#brew)"/>
+                <g fill="#fff" fill-opacity=".65"><circle class="bub" cx="150" cy="290" r="5"/><circle class="bub b2" cx="186" cy="300" r="7"/><circle class="bub b3" cx="214" cy="270" r="4"/></g>
+              </g>
             </g>
           </svg>
+          <div class="art-cap" aria-hidden="true">
+            <span id="artName">Dispatch</span>
+            <span class="segs"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
         </div>
       </div>
 
       <h2 class="steps-title">Every tank goes through 6 stages</h2>
       <ol class="steps">
-        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-pencil-ruler"/></svg></span><b>Design approval</b><span>The client agrees to the drawing</span></li>
-        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-cylinder"/></svg></span><b>Cutting &amp; rolling</b><span>Steel sheets are cut and rolled into shape</span></li>
-        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg></span><b>Welding</b><span>The parts are joined into one tank</span></li>
-        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><b>Polishing</b><span>The steel is made smooth and easy to clean</span></li>
-        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg></span><b>Pressure testing</b><span>The tank is checked for leaks</span></li>
-        <li><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg></span><b>Dispatch</b><span>The finished tank goes to the client</span></li>
+        <li><button type="button" data-step="0"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-pencil-ruler"/></svg></span><b>Design approval</b><span>The client agrees to the drawing</span></button></li>
+        <li><button type="button" data-step="1"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-cylinder"/></svg></span><b>Cutting &amp; rolling</b><span>Steel sheets are cut and rolled into shape</span></button></li>
+        <li><button type="button" data-step="2"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg></span><b>Welding</b><span>The parts are joined into one tank</span></button></li>
+        <li><button type="button" data-step="3"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><b>Polishing</b><span>The steel is made smooth and easy to clean</span></button></li>
+        <li><button type="button" data-step="4"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg></span><b>Pressure testing</b><span>The tank is checked for leaks</span></button></li>
+        <li><button type="button" data-step="5"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg></span><b>Dispatch</b><span>The finished tank goes to the client</span></button></li>
       </ol>
     </section>
 
