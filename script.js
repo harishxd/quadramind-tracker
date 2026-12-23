@@ -7,14 +7,19 @@
 
 // ---------- 1. The six stages every tank goes through ----------
 const STAGES = ['Design approval', 'Cutting & rolling', 'Welding', 'Polishing', 'Pressure testing', 'Dispatch'];
+const STAGE_ICONS = ['pencil-ruler', 'cylinder', 'flame', 'sparkles', 'gauge', 'truck'];
+
+// Draws one icon from the icon list at the top of index.html
+const icon = name => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const stageIcon = order => icon(STAGE_ICONS[order.stage] || 'package-check');
 
 // Status colours (they match the CSS variables)
 const STATUS = {
-  ontrack: { label: 'On track',   color: 'var(--green)' },
-  delayed: { label: 'Delayed',    color: 'var(--amber)' },
-  late:    { label: 'Late',       color: 'var(--red)'   },
-  hold:    { label: 'On hold',    color: 'var(--grey)'  },
-  done:    { label: 'Dispatched', color: 'var(--blue)'  }
+  ontrack: { label: 'On track',   color: 'var(--green)', icon: 'circle-check' },
+  delayed: { label: 'Delayed',    color: 'var(--amber)', icon: 'clock-alert' },
+  late:    { label: 'Late',       color: 'var(--red)',   icon: 'triangle-alert' },
+  hold:    { label: 'On hold',    color: 'var(--hold)',  icon: 'circle-pause' },
+  done:    { label: 'Dispatched', color: 'var(--blue)',  icon: 'package-check' }
 };
 
 const KEY = 'quadramind-tracker-v1';   // name of our saved data in localStorage
@@ -110,12 +115,12 @@ function stageList(order) {
     const cls = i < order.stage ? 'done' : i === order.stage ? 'now' : '';
     const tag = i < order.stage ? (order.done[i] ? 'Done ' + nice(order.done[i]) : 'Done')
       : i === order.stage ? `In progress, ${daysInStage(order)} day${daysInStage(order) === 1 ? '' : 's'}` : '';
-    return `<li class="${cls}">${name}<span>${tag}</span></li>`;
+    return `<li class="${cls}"><span class="tile">${icon(STAGE_ICONS[i])}</span>${name}<span class="when">${tag}</span></li>`;
   }).join('')}</ol>`;
 }
 
 function pill(st) {
-  return `<span class="pill ${st === 'delayed' ? 'amber' : ''}" style="--c:${STATUS[st].color}">${STATUS[st].label}</span>`;
+  return `<span class="pill" style="--c:${STATUS[st].color}">${icon(STATUS[st].icon)}${STATUS[st].label}</span>`;
 }
 
 function dueText(order) {
@@ -131,11 +136,11 @@ let filter = 'all';
 let stageFilter = null;
 
 function renderFactory() {
-  // Big metro line: count of active tanks at each stage
+  // Stage tiles: count of active tanks at each stage
   document.getElementById('metroBig').innerHTML = STAGES.map((name, i) => {
     const n = orders.filter(o => o.stage === i).length;
     return `<button class="stop ${n ? '' : 'empty'} ${stageFilter === i ? 'sel' : ''}" data-stage="${i}" aria-label="${n} orders in ${name}">
-      <span class="dot">${n}</span><span class="name">${name}</span></button>`;
+      <span class="tile">${icon(STAGE_ICONS[i])}</span><span class="count">${n}</span><span class="name">${name}</span></button>`;
   }).join('');
 
   // Key numbers
@@ -143,13 +148,13 @@ function renderFactory() {
   const count = st => orders.filter(o => statusOf(o) === st).length;
   const dueSoon = active.filter(o => { const d = daysBetween(iso(today()), o.due); return d >= 0 && d <= 7; }).length;
   const kpis = [
-    ['Active orders', active.length, 'var(--ink)'],
-    ['On track', count('ontrack'), 'var(--green)'],
-    ['Delayed or late', count('delayed') + count('late'), 'var(--red)'],
-    ['Due in 7 days', dueSoon, 'var(--amber)']
+    ['Active orders', active.length, 'var(--forest)', 'factory'],
+    ['On track', count('ontrack'), 'var(--green)', 'circle-check'],
+    ['Delayed or late', count('delayed') + count('late'), 'var(--red)', 'triangle-alert'],
+    ['Due in 7 days', dueSoon, 'var(--amber)', 'calendar-clock']
   ];
-  document.getElementById('kpis').innerHTML = kpis.map(([label, n, c]) =>
-    `<div class="kpi" style="--c:${c}"><b>${n}</b><span>${label}</span></div>`).join('');
+  document.getElementById('kpis').innerHTML = kpis.map(([label, n, c, ic], i) =>
+    `<div class="kpi ${i === 0 ? 'main' : ''}" style="--c:${c}"><div class="top-row">${label}${icon(ic)}</div><b>${n}</b></div>`).join('');
 
   // Filter chips
   const chips = [['all', 'All'], ...Object.entries(STATUS).map(([k, v]) => [k, v.label])];
@@ -168,6 +173,7 @@ function renderFactory() {
     const st = statusOf(o);
     const stageName = o.stage >= STAGES.length ? 'Delivered to client' : STAGES[o.stage];
     return `<button class="order" data-id="${esc(o.id)}" style="--c:${STATUS[st].color}">
+      <span class="tile">${stageIcon(o)}</span>
       <span class="left"><span class="id">${esc(o.id)} · <span class="who">${esc(o.client)}</span></span>
         <span class="what">${esc(o.product)}</span></span>
       ${miniLine(o)}
@@ -196,27 +202,28 @@ function renderDetail() {
   dialog.style.setProperty('--c', STATUS[st].color);
   dialog.innerHTML = `
     <div class="d-head">
+      <span class="tile">${stageIcon(o)}</span>
       <div><h2 id="dTitle">${esc(o.id)} · ${esc(o.client)}</h2><p class="sub">${esc(o.product)}</p></div>
-      <button class="close" data-act="close" aria-label="Close">×</button>
+      <button class="close" data-act="close" aria-label="Close">${icon('x')}</button>
     </div>
     <div class="d-body">
-      ${o.hold ? `<div class="hold-box"><b>On hold:</b> ${esc(o.hold)}</div>` : ''}
+      ${o.hold ? `<div class="hold-box">${icon('circle-pause')}<span><b>On hold:</b> ${esc(o.hold)}</span></div>` : ''}
       <div class="facts">
-        <div><span>Status</span>${pill(st)}</div>
-        <div><span>Progress</span><b>${progress(o)}%</b></div>
-        <div><span>Promised dispatch</span><b>${nice(o.due)}</b></div>
-        <div><span>Capacity</span><b>${Number(o.capacity).toLocaleString('en-IN')} L</b></div>
-        <div><span>Material</span><b>${esc(o.material)}</b></div>
-        <div><span>Started</span><b>${nice(o.start)}</b></div>
-        ${finished ? '' : `<div><span>In this stage</span><b>${daysInStage(o)} day${daysInStage(o) === 1 ? '' : 's'}</b></div>`}
+        <div><span class="k">${icon('flag')}Status</span>${pill(st)}</div>
+        <div><span class="k">${icon('chart-no-axes-column')}Progress</span><b>${progress(o)}%</b></div>
+        <div><span class="k">${icon('calendar-clock')}Promised dispatch</span><b>${nice(o.due)}</b></div>
+        <div><span class="k">${icon('droplets')}Capacity</span><b>${Number(o.capacity).toLocaleString('en-IN')} L</b></div>
+        <div><span class="k">${icon('layers')}Material</span><b>${esc(o.material)}</b></div>
+        <div><span class="k">${icon('calendar')}Started</span><b>${nice(o.start)}</b></div>
+        ${finished ? '' : `<div><span class="k">${icon('timer')}In this stage</span><b>${daysInStage(o)} day${daysInStage(o) === 1 ? '' : 's'}</b></div>`}
       </div>
       ${stageList(o)}
       <div class="actions">
-        <button class="btn primary" data-act="next" ${finished ? 'disabled' : ''}>${o.stage === STAGES.length - 1 ? 'Mark as dispatched' : 'Move to next stage'}</button>
-        <button class="btn" data-act="back" ${o.stage === 0 ? 'disabled' : ''}>Back one stage</button>
-        <button class="btn" data-act="hold" ${finished ? 'disabled' : ''}>${o.hold ? 'Resume work' : 'Put on hold'}</button>
-        <button class="btn" data-act="copy">Copy client link</button>
-        <button class="btn danger" data-act="delete">Delete</button>
+        <button class="btn primary" data-act="next" ${finished ? 'disabled' : ''}>${icon(o.stage === STAGES.length - 1 ? 'truck' : 'arrow-right')}${o.stage === STAGES.length - 1 ? 'Mark as dispatched' : 'Move to next stage'}</button>
+        <button class="btn" data-act="back" ${o.stage === 0 ? 'disabled' : ''}>${icon('undo-2')}Back one stage</button>
+        <button class="btn" data-act="hold" ${finished ? 'disabled' : ''}>${icon(o.hold ? 'play' : 'pause')}${o.hold ? 'Resume work' : 'Put on hold'}</button>
+        <button class="btn" data-act="copy">${icon('link')}Copy client link</button>
+        <button class="btn danger" data-act="delete">${icon('trash-2')}Delete</button>
       </div>
       ${holdOpen ? `<form class="addnote" id="holdForm">
         <input id="holdReason" placeholder="Why is it on hold? e.g. Waiting for steel sheets" aria-label="Reason for hold" required>
@@ -230,7 +237,7 @@ function renderDetail() {
       <h3>Updates</h3>
       <form class="addnote" id="noteForm">
         <input id="noteText" placeholder="Add an update, e.g. Shell welding 50% done" aria-label="New update">
-        <button class="btn" type="submit">Add</button>
+        <button class="btn" type="submit">${icon('plus')}Add</button>
       </form>
       <ul class="log">${o.log.slice().reverse().map(l => `<li><time>${nice(l.date)}</time>${esc(l.text)}</li>`).join('')}</ul>
     </div>`;
@@ -316,7 +323,7 @@ function renderTrack(id) {
     : `Stage ${o.stage + 1} of ${STAGES.length}. Promised dispatch: ${nice(o.due)}.`;
   const last = o.log[o.log.length - 1];
   box.innerHTML = `<div class="track-card" style="--c:${STATUS[st].color}">
-    <div>${esc(o.id)} · ${esc(o.product)}</div>
+    <div class="track-top"><span>${esc(o.id)} · ${esc(o.product)}</span>${pill(st)}</div>
     <div class="big-status">${headline}</div>
     <div class="sub">${line2}</div>
     <div class="bar"><div style="width:${progress(o)}%"></div></div>
